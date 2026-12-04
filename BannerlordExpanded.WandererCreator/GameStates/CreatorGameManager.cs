@@ -1,6 +1,7 @@
 using BannerlordExpanded.WandererCreator.VersionCompatibility;
 using System;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.AdvancedStartOptions;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -27,7 +28,7 @@ namespace BannerlordExpanded.WandererCreator.GameStates
                     break;
                 case GameManagerLoadingSteps.SecondInitializeThirdState:
                     MBGlobals.InitializeReferences();
-                    var campaign = new Campaign(CampaignGameMode.Campaign);
+                    var campaign = new Campaign(CampaignGameMode.Campaign, new AdvancedStartOptionsData());
                     Game.CreateGame(campaign, this);
                     campaign.SetLoadingParameters(Campaign.GameLoadingType.NewCampaign);
                     Game.Current.DoLoading();
