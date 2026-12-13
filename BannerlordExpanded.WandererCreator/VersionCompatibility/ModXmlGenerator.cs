@@ -116,7 +116,7 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
                         {
                             writer.WriteStartElement("EquipmentSet");
                             writer.WriteAttributeString("id", id);
-                            writer.WriteAttributeString("civilian", "true");
+                            writer.WriteAttributeString("equipmentType", "Civilian");
                             writer.WriteEndElement();
                         }
                     }
@@ -130,7 +130,7 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
                         }
                         writer.WriteStartElement("EquipmentSet");
                         writer.WriteAttributeString("id", defId);
-                        writer.WriteAttributeString("civilian", "true");
+                        writer.WriteAttributeString("equipmentType", "Civilian");
                         writer.WriteEndElement();
                     }
 
@@ -192,24 +192,38 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
             string dataDir = Path.Combine(baseDir, "ModuleData");
             if (!Directory.Exists(dataDir)) Directory.CreateDirectory(dataDir);
 
-            // Track all localization strings for the language file
+            // Track all localization strings for the language file (deduplicated by key)
             var localizationStrings = new List<(string id, string text)>();
+            var addedLocalizationKeys = new HashSet<string>();
 
             // Helper: Parse {=Key}Text format and extract key and text
-            // Returns (key, text). If no key found, generates one and returns (generatedKey, originalText)
+            // Preserves {=!} non-localized placeholders and auto-generates a key for plain text
             (string key, string text) ParseLocalizationString(string input, string autoKeyPrefix)
             {
-                if (string.IsNullOrEmpty(input)) return ("", "");
+                if (string.IsNullOrEmpty(input)) return ("!", "");
 
-                // Pattern: {=key}text
-                var match = System.Text.RegularExpressions.Regex.Match(input, @"^\{=([^}]+)\}(.*)$");
+                // Pattern: {=key}text (supports multiline dialog text)
+                var match = System.Text.RegularExpressions.Regex.Match(
+                    input,
+                    @"^\{=([^}]*)\}(.*)$",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
                 if (match.Success)
                 {
-                    return (match.Groups[1].Value, match.Groups[2].Value.Trim());
+                    string parsedKey = match.Groups[1].Value;
+                    string parsedText = match.Groups[2].Value.Trim();
+                    if (string.IsNullOrEmpty(parsedKey))
+                    {
+                        return (string.IsNullOrEmpty(parsedText) ? "!" : autoKeyPrefix, parsedText);
+                    }
+                    return (parsedKey, parsedText);
                 }
-                // No localization key - generate one automatically
-                return ("", "");
+
+                // Plain text with no localization key - generate one automatically
+                string trimmed = input.Trim();
+                return (string.IsNullOrEmpty(trimmed) ? "!" : autoKeyPrefix, trimmed);
             }
+
+            string sanitizedModuleId = (project.ModuleId ?? "mod").Replace(".", "_");
 
             using (var writer = XmlWriter.Create(Path.Combine(dataDir, "wanderer_strings.xml"), new XmlWriterSettings { Indent = true }))
             {
@@ -218,11 +232,11 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
                 {
                     void WriteDialogString(string dialogType, string rawText)
                     {
-                        string autoKey = $"str_{project.ModuleId}_{w.Id}_{dialogType}";
+                        string autoKey = $"str_{sanitizedModuleId}_{w.Id}_{dialogType}";
                         var (key, text) = ParseLocalizationString(rawText, autoKey);
 
-                        // Add to localization list
-                        if (!string.IsNullOrEmpty(key))
+                        // Add real localization keys (not {=!} placeholders) to language file
+                        if (!string.IsNullOrEmpty(key) && key != "!" && addedLocalizationKeys.Add(key))
                             localizationStrings.Add((key, text));
 
                         // Write to strings.xml with the full {=key}text format (as game expects)
@@ -289,7 +303,7 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
             writer.WriteAttributeString("id", id);
 
             writer.WriteStartElement("EquipmentSet");
-            if (civilian) writer.WriteAttributeString("civilian", "true");
+            if (civilian) writer.WriteAttributeString("equipmentType", "Civilian");
 
             foreach (var kvp in equipment)
             {
@@ -301,13 +315,6 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
                 writer.WriteEndElement();
             }
             writer.WriteEndElement(); // EquipmentSet
-
-            // Flags
-            writer.WriteStartElement("Flags");
-            if (civilian) writer.WriteAttributeString("IsCivilianTemplate", "true");
-            writer.WriteAttributeString("IsCombatantTemplate", "true");
-            writer.WriteAttributeString("IsWandererEquipment", "true");
-            writer.WriteEndElement(); // Flags
 
             writer.WriteEndElement(); // EquipmentRoster
         }

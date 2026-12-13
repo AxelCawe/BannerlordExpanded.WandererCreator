@@ -20,16 +20,7 @@ namespace BannerlordExpanded.WandererCreator.Services
             string baseDir = Path.Combine(outputFolder, project.ModuleId);
             if (Directory.Exists(baseDir)) Directory.Delete(baseDir, true);
 
-            // Copy Template
-            string templateDir = Path.Combine(Environment.CurrentDirectory, "_Module", "ModuleData", "CompanionModTemplate");
-            if (Directory.Exists(templateDir))
-            {
-                CopyDirectory(templateDir, baseDir);
-            }
-            else
-            {
-                Directory.CreateDirectory(baseDir);
-            }
+            Directory.CreateDirectory(baseDir);
 
             // Process SubModule.xml
             SubModuleGenerator.Generate(baseDir, project);
@@ -40,21 +31,6 @@ namespace BannerlordExpanded.WandererCreator.Services
             ModXmlGenerator.CreateWanderersXml(baseDir, project);
 
             return baseDir;
-        }
-
-        private static void CopyDirectory(string sourceDir, string destDir)
-        {
-            Directory.CreateDirectory(destDir);
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                string destFile = Path.Combine(destDir, Path.GetFileName(file));
-                File.Copy(file, destFile);
-            }
-            foreach (var subdir in Directory.GetDirectories(sourceDir))
-            {
-                string destSubdir = Path.Combine(destDir, Path.GetFileName(subdir));
-                CopyDirectory(subdir, destSubdir);
-            }
         }
     }
 }

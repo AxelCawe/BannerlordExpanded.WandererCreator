@@ -82,7 +82,7 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
                             // Add version if available
                             if (!string.IsNullOrEmpty(dep.Version))
                             {
-                                depElement.Add(new XAttribute("DependedModuleVersion", dep.Version));
+                                depElement.Add(new XAttribute("DependentVersion", dep.Version));
                             }
 
                             if (dep.IsOptional)
@@ -107,14 +107,15 @@ namespace BannerlordExpanded.WandererCreator.VersionCompatibility
     <Id value=""MyMod""/>
     <Version value=""v1.0.0""/>
     <Url value=""""/>
-    <SingleplayerModule value=""true""/>
-    <MultiplayerModule value=""false""/>
+    <DefaultModule value=""false""/>
+    <ModuleCategory value=""Singleplayer""/>
+    <ModuleType value=""Community""/>
     <DependedModules>
         <DependedModule Id=""Native""/>
         <DependedModule Id=""SandBoxCore""/>
         <DependedModule Id=""Sandbox""/>
-        <DependedModule Id=""StoryMode""/>
-        <DependedModule Id=""CustomBattle""/>
+        <DependedModule Id=""StoryMode"" Optional=""true""/>
+        <DependedModule Id=""CustomBattle"" Optional=""true""/>
     </DependedModules>
     <Xmls>
     </Xmls>
